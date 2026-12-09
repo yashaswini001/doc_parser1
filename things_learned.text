@@ -1,0 +1,13 @@
+1. every virtual environment has its own packages 
+2. pwd- print working directory; dir- list all subfolders in a specific folder/directory
+3. the no module found error is usually because the code is runnig in the wrong environment. to fix it, change directory using the "cd "" " command. then .venv\scripts\activate to activate the environment. adn then run the main code again
+4. we're overlapping chunks because we don't want an important sentence to get split into 2 parts
+5. serialization--converting python dictionaries into JSON format and saving them into files. 
+6. on installing large dependencies, timeout may occur. to fix it, set timeout to larger value (--timeout _value_)
+7. sentence-aware chunking: chunking by grouping complete sentences prevents sentences from being cut off mid-word or mid-clause.
+8. semantic search vs keyword search: keyword search fails when synonyms are used ("founded" vs "formed"). Dense vector embeddings (SentenceTransformers) capture meaning so questions find the right answers even with different phrasing.
+9. cosine similarity: measures how close two vector embeddings are in semantic space (closer to 1.0 means highly relevant).
+10. strict document grounding (zero hallucinations): by setting a confidence threshold (e.g. 0.38), we can verify if the PDF actually contains the answer. If the score is below the threshold, the system strictly refuses to answer instead of making up false facts.
+11. extractive answer retrieval: finding the top matching sentences inside retrieved chunks gives exact, verbatim quotes with precise page numbers.
+12. streamlit web apps: provides a fast way in Python to create interactive UIs for file uploads, chat, and parameter sliders.
+

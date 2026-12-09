@@ -1,0 +1,312 @@
+"""
+app.py - Streamlit Web Application for PDF Document Parser
+
+Run with:
+    streamlit run app.py
+"""
+
+import os
+import sys
+import json
+import streamlit as st
+from sentence_transformers import SentenceTransformer
+
+# Ensure local imports work
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from doc_parser import DocumentParser
+
+# Page configuration
+st.set_page_config(
+    page_title="DocParser - Strict Document Q&A",
+    page_icon="📄",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Custom CSS for modern styling
+st.markdown("""
+<style>
+    .main-title {
+        font-size: 2.3rem;
+        font-weight: 700;
+        color: #1E3A8A;
+        margin-bottom: 0.2rem;
+    }
+    .sub-title {
+        font-size: 1.05rem;
+        color: #4B5563;
+        margin-bottom: 1.5rem;
+    }
+    .rule-card {
+        background: #EFF6FF;
+        border-left: 5px solid #2563EB;
+        padding: 0.8rem 1rem;
+        border-radius: 4px;
+        margin-bottom: 1.2rem;
+        font-size: 0.95rem;
+    }
+    .answer-box {
+        background-color: #F0FDF4;
+        border: 1px solid #86EFAC;
+        border-left: 6px solid #16A34A;
+        padding: 1.2rem;
+        border-radius: 6px;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+    }
+    .rejected-box {
+        background-color: #FEF2F2;
+        border: 1px solid #FECACA;
+        border-left: 6px solid #DC2626;
+        padding: 1.2rem;
+        border-radius: 6px;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+    }
+    .page-badge {
+        background: #2563EB;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .score-badge {
+        background: #10B981;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+@st.cache_resource(show_spinner="Loading embedding model...")
+def get_embedding_model(model_name: str = "all-MiniLM-L6-v2"):
+    """Load the SentenceTransformer model once and cache it across reruns."""
+    return SentenceTransformer(model_name)
+
+
+# Initialize session states
+if "parser" not in st.session_state:
+    st.session_state.parser = None
+if "current_pdf_name" not in st.session_state:
+    st.session_state.current_pdf_name = ""
+if "doc_stats" not in st.session_state:
+    st.session_state.doc_stats = None
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+if "preset_query" not in st.session_state:
+    st.session_state.preset_query = ""
+
+
+# Sidebar
+with st.sidebar:
+    st.header("⚙️ Document Settings")
+
+    # Document upload
+    uploaded_file = st.file_uploader("Upload a PDF document", type=["pdf"])
+
+    col_btn1, col_btn2 = st.columns(2)
+    with col_btn1:
+        load_sample = st.button("Use Sample PDF", use_container_width=True)
+    with col_btn2:
+        if st.button("Clear Chat", use_container_width=True):
+            st.session_state.chat_history = []
+            st.rerun()
+
+    st.markdown("---")
+    st.subheader("Strict Grounding Rule")
+    threshold = st.slider(
+        "Relevance Threshold",
+        min_value=0.20,
+        max_value=0.65,
+        value=0.38,
+        step=0.01,
+        help="Higher values enforce stricter retrieval. If relevance is below this, the question is strictly rejected."
+    )
+    top_k = st.slider("Top Chunks to Inspect", min_value=1, max_value=5, value=3)
+
+    st.markdown("---")
+    # Document Stats in Sidebar
+    if st.session_state.doc_stats:
+        stats = st.session_state.doc_stats
+        st.subheader("📊 Document Info")
+        st.write(f"**File:** `{stats['filename']}`")
+        st.write(f"**Pages:** {stats['total_pages']}")
+        st.write(f"**Total Words:** {stats['total_words']:,}")
+        if st.session_state.parser:
+            st.write(f"**Chunks Indexed:** {len(st.session_state.parser.chunks)}")
+
+            # Downloads
+            chunks_json = json.dumps(st.session_state.parser.chunks, indent=2, ensure_ascii=False)
+            st.download_button(
+                "⬇️ Download chunks.json",
+                data=chunks_json,
+                file_name="chunks.json",
+                mime="application/json",
+                use_container_width=True
+            )
+            st.download_button(
+                "⬇️ Download output.txt",
+                data=st.session_state.parser.full_text,
+                file_name="output.txt",
+                mime="text/plain",
+                use_container_width=True
+            )
+
+
+# Handle Document Loading
+def load_document(source, filename):
+    with st.spinner(f"Extracting and indexing '{filename}'..."):
+        parser = DocumentParser(threshold=threshold, model=get_embedding_model())
+        stats = parser.load_pdf(source, filename=filename)
+        if not stats["has_text"]:
+            st.error("No text could be extracted from this PDF. It may be an image-only scan.")
+            return False
+        parser.create_chunks(chunk_size=100, overlap=20)
+        parser.build_index()
+        st.session_state.parser = parser
+        st.session_state.current_pdf_name = filename
+        st.session_state.doc_stats = stats
+        st.session_state.chat_history = []
+        return True
+
+
+if load_sample:
+    sample_path = "sample.pdf" if os.path.exists("sample.pdf") else "2-pdf extractor/sample.pdf"
+    if os.path.exists(sample_path):
+        load_document(sample_path, "sample.pdf")
+        st.rerun()
+    else:
+        st.error(f"Sample PDF not found at {sample_path}")
+
+elif uploaded_file is not None and (st.session_state.current_pdf_name != uploaded_file.name):
+    load_document(uploaded_file.getvalue(), uploaded_file.name)
+    st.rerun()
+
+# Default to sample.pdf on initial run if nothing loaded yet
+if st.session_state.parser is None:
+    sample_path = "sample.pdf" if os.path.exists("sample.pdf") else "2-pdf extractor/sample.pdf"
+    if os.path.exists(sample_path):
+        load_document(sample_path, "sample.pdf")
+
+
+# Main Page Header
+st.markdown('<div class="main-title">📄 DocParser: Grounded PDF Question Answering</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="sub-title">Parse documents with PyMuPDF & Sentence Transformers. '
+    'Answers are strictly extracted from the uploaded document — zero outside hallucination.</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="rule-card">🛡️ <b>Strict Grounding Guarantee:</b> '
+    'Questions are only answered if matching content is found in the uploaded PDF. '
+    'Questions outside the document are strictly rejected.</div>',
+    unsafe_allow_html=True
+)
+
+if not st.session_state.parser:
+    st.info("👈 Please upload a PDF or click 'Use Sample PDF' in the sidebar to get started.")
+    st.stop()
+
+
+# Quick Sample Question Pills
+st.write("**Try a test question:**")
+col1, col2, col3, col4 = st.columns(4)
+
+with col1:
+    if st.button("📅 When was Constituent Assembly formed?", use_container_width=True):
+        st.session_state.preset_query = "When was the Constituent Assembly formed?"
+with col2:
+    if st.button("👤 Who was elected President?", use_container_width=True):
+        st.session_state.preset_query = "Who was elected as the President of the Constituent Assembly?"
+with col3:
+    if st.button("🚨 Emergency provisions?", use_container_width=True):
+        st.session_state.preset_query = "What are the emergency provisions in the Indian Constitution?"
+with col4:
+    if st.button("🚫 Capital of France? (Out-of-doc)", use_container_width=True):
+        st.session_state.preset_query = "What is the capital of France?"
+
+
+# Question Input Form
+query_value = st.session_state.preset_query or ""
+st.session_state.preset_query = ""  # Reset after consuming
+
+user_query = st.chat_input("Ask a question about the uploaded document...")
+
+# Handle query from either input or button
+active_query = user_query if user_query else (query_value if query_value else None)
+
+if active_query:
+    active_query = active_query.strip()
+    if active_query:
+        with st.spinner("Retrieving answer from PDF..."):
+            result = st.session_state.parser.query(active_query, threshold=threshold, top_k=top_k)
+            st.session_state.chat_history.insert(0, result)
+
+
+# Display Chat / Answer Stream
+if st.session_state.chat_history:
+    st.markdown("### Results & Questions")
+
+    for i, res in enumerate(st.session_state.chat_history):
+        with st.container():
+            st.markdown(f"#### ❓ {res['query']}")
+
+            if res["answerable"]:
+                # Success Card
+                st.markdown(
+                    f"""
+                    <div class="answer-box">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span class="page-badge">📖 Source: Page {res.get('primary_page', 'N/A')}</span>
+                            <span class="score-badge">🎯 Confidence: {res['best_score']:.1%}</span>
+                        </div>
+                        <div style="font-size: 1.15rem; font-weight: 600; color: #065F46; line-height: 1.5;">
+                            "{res['answer']}"
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+                # Show extracted key sentences if available
+                if res.get("key_sentences"):
+                    with st.expander("📌 Extracted Key Sentences", expanded=False):
+                        for sent in res["key_sentences"]:
+                            st.markdown(f"- **[Page {sent['page']}]** _{sent['sentence']}_ `(relevance: {sent['score']:.1%})`")
+
+                # Show context passages
+                if res.get("top_sources"):
+                    with st.expander(f"📚 View Context Passages ({len(res['top_sources'])} chunks)", expanded=False):
+                        for c in res["top_sources"]:
+                            st.markdown(f"**Chunk #{c['chunk_id']} — Page {c['page']} (Similarity: {c['score']:.1%})**")
+                            st.info(c["text"])
+
+            else:
+                # Rejection Card
+                st.markdown(
+                    f"""
+                    <div class="rejected-box">
+                        <div style="font-size: 1.05rem; font-weight: 700; color: #991B1B; margin-bottom: 0.3rem;">
+                            ❌ {res['answer']}
+                        </div>
+                        <div style="color: #7F1D1D; font-size: 0.95rem;">
+                            {res.get('explanation', '')}
+                        </div>
+                        <div style="margin-top: 0.5rem; font-size: 0.85rem; color: #B91C1C;">
+                            <i>Best match score: <b>{res['best_score']:.1%}</b> (below required threshold of <b>{res['threshold']:.1%}</b>). Outside knowledge suppressed.</i>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+            st.divider()
+else:
+    st.write("")
+    st.info("💡 Type a question above or click one of the quick test questions to see the document parser retrieve answers.")
