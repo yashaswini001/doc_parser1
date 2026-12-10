@@ -52,7 +52,7 @@ class DocumentParser:
     def __init__(
         self,
         model_name: str = "all-MiniLM-L6-v2",
-        threshold: float = 0.42,
+        threshold: float = 0.38,
         device: Optional[str] = None,
         model: Optional[SentenceTransformer] = None
     ):
@@ -99,6 +99,7 @@ class DocumentParser:
         self.chunk_embeddings = None
         self.full_text = ""
 
+        # Handle different source types
         if isinstance(source, str):
             if not os.path.exists(source):
                 # Try finding in alternate relative locations
@@ -122,6 +123,8 @@ class DocumentParser:
             self.pdf_name = getattr(source, "name", filename or "uploaded_document.pdf")
             doc = pymupdf.open(stream=data, filetype="pdf")
 
+
+        # Extract text from each page
         total_pages = len(doc)
         full_text_list = []
 

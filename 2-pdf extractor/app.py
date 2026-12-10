@@ -11,14 +11,14 @@ import json
 import streamlit as st
 from sentence_transformers import SentenceTransformer
 
-# Ensure local imports work
+# Add the current directory to sys.path for local imports
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from doc_parser import DocumentParser
 
 # Page configuration
 st.set_page_config(
-    page_title="DocParser - Strict Document Q&A",
-    page_icon="📄",
+    page_title="Parse-ly - Strict Document Q&A",
+    page_icon="📑",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -39,6 +39,7 @@ st.markdown("""
     }
     .rule-card {
         background: #EFF6FF;
+        color: #1E3A8A;
         border-left: 5px solid #2563EB;
         padding: 0.8rem 1rem;
         border-radius: 4px;
@@ -47,6 +48,7 @@ st.markdown("""
     }
     .answer-box {
         background-color: #F0FDF4;
+        color: #065F46;
         border: 1px solid #86EFAC;
         border-left: 6px solid #16A34A;
         padding: 1.2rem;
@@ -56,6 +58,7 @@ st.markdown("""
     }
     .rejected-box {
         background-color: #FEF2F2;
+        color: #7F1D1D;
         border: 1px solid #FECACA;
         border-left: 6px solid #DC2626;
         padding: 1.2rem;
@@ -82,7 +85,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-
+#to make sure the model is loaded only once and cached for future use, to save space and time
 @st.cache_resource(show_spinner="Loading embedding model...")
 def get_embedding_model(model_name: str = "all-MiniLM-L6-v2"):
     """Load the SentenceTransformer model once and cache it across reruns."""
@@ -90,6 +93,7 @@ def get_embedding_model(model_name: str = "all-MiniLM-L6-v2"):
 
 
 # Initialize session states
+#save values across reruns of the app, so that the user doesn't have to re-upload the document or re-enter the query
 if "parser" not in st.session_state:
     st.session_state.parser = None
 if "current_pdf_name" not in st.session_state:
@@ -104,9 +108,9 @@ if "preset_query" not in st.session_state:
 
 # Sidebar
 with st.sidebar:
-    st.header("⚙️ Document Settings")
+    st.header("Document Settings")
 
-    # Document upload
+    # Document upload (the sidebar)
     uploaded_file = st.file_uploader("Upload a PDF document", type=["pdf"])
 
     col_btn1, col_btn2 = st.columns(2)
@@ -183,6 +187,7 @@ if load_sample:
     else:
         st.error(f"Sample PDF not found at {sample_path}")
 
+#handles new pdf uploads and ensures that the document is reloaded only if a different file is uploaded
 elif uploaded_file is not None and (st.session_state.current_pdf_name != uploaded_file.name):
     load_document(uploaded_file.getvalue(), uploaded_file.name)
     st.rerun()
@@ -195,15 +200,15 @@ if st.session_state.parser is None:
 
 
 # Main Page Header
-st.markdown('<div class="main-title">📄 DocParser: Grounded PDF Question Answering</div>', unsafe_allow_html=True)
+st.markdown('<div class="main-title">📑 Parse-ly: Grounded PDF Question Answering</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="sub-title">Parse documents with PyMuPDF & Sentence Transformers. '
     'Answers are strictly extracted from the uploaded document — zero outside hallucination.</div>',
-    unsafe_allow_html=True
+    unsafe_allow_html=True   #allows streamlit to render HTML content rather than treating it as plain text
 )
 
 st.markdown(
-    '<div class="rule-card">🛡️ <b>Strict Grounding Guarantee:</b> '
+    '<div class="rule-card"><b>Strict Grounding Guarantee:</b> '
     'Questions are only answered if matching content is found in the uploaded PDF. '
     'Questions outside the document are strictly rejected.</div>',
     unsafe_allow_html=True
@@ -219,16 +224,16 @@ st.write("**Try a test question:**")
 col1, col2, col3, col4 = st.columns(4)
 
 with col1:
-    if st.button("📅 When was Constituent Assembly formed?", use_container_width=True):
+    if st.button("When was Constituent Assembly formed?", use_container_width=True):
         st.session_state.preset_query = "When was the Constituent Assembly formed?"
 with col2:
-    if st.button("👤 Who was elected President?", use_container_width=True):
+    if st.button("Who was elected President?", use_container_width=True):
         st.session_state.preset_query = "Who was elected as the President of the Constituent Assembly?"
 with col3:
-    if st.button("🚨 Emergency provisions?", use_container_width=True):
+    if st.button("Emergency provisions?", use_container_width=True):
         st.session_state.preset_query = "What are the emergency provisions in the Indian Constitution?"
 with col4:
-    if st.button("🚫 Capital of France? (Out-of-doc)", use_container_width=True):
+    if st.button("Capital of France? (Out-of-doc)", use_container_width=True):
         st.session_state.preset_query = "What is the capital of France?"
 
 
@@ -238,15 +243,16 @@ st.session_state.preset_query = ""  # Reset after consuming
 
 user_query = st.chat_input("Ask a question about the uploaded document...")
 
-# Handle query from either input or button
+# Handle query from either input or preset button options
 active_query = user_query if user_query else (query_value if query_value else None)
 
+#processing the query
 if active_query:
-    active_query = active_query.strip()
+    active_query = active_query.strip()  
     if active_query:
         with st.spinner("Retrieving answer from PDF..."):
             result = st.session_state.parser.query(active_query, threshold=threshold, top_k=top_k)
-            st.session_state.chat_history.insert(0, result)
+            st.session_state.chat_history.insert(0, result)  #add result to beginning of chat history
 
 
 # Display Chat / Answer Stream
@@ -258,7 +264,7 @@ if st.session_state.chat_history:
             st.markdown(f"#### ❓ {res['query']}")
 
             if res["answerable"]:
-                # Success Card
+                # Success Card / what to show if answer is found
                 st.markdown(
                     f"""
                     <div class="answer-box">
