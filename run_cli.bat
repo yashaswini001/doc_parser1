@@ -1,5 +1,7 @@
+#turn off commnad display
 @echo off
 title DOC Parser - Terminal CLI
+#echo displays text in the terminal window  
 echo ========================================================
 echo   Starting DOC Parser CLI
 echo ========================================================

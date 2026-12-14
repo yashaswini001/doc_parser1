@@ -17,6 +17,8 @@ A Python document parsing and retrieval-augmented question answering (RAG) syste
 Double-click `run_web_app.bat` or run:
 ```bash
 streamlit run app.py
+or
+.\run_web_app.bat
 ```
 *Allows uploading any PDF via drag-and-drop, interactive question answering, threshold adjustment sliders, and downloading `chunks.json` or `output.txt`.*
 

@@ -131,13 +131,19 @@ with st.sidebar:
         step=0.01,
         help="Higher values enforce stricter retrieval. If relevance is below this, the question is strictly rejected."
     )
+    #option to switch between using LLM or not, and how many chunks to inspect
     top_k = st.slider("Top Chunks to Inspect", min_value=1, max_value=5, value=3)
+    use_llm = st.toggle(
+        "Use Gemini LLM (RAG Mode)",
+        value=True,
+        help="ON: Generates natural answers strictly from retrieved chunks using Gemini. OFF: Shows exact extracted sentences."
+    )
 
     st.markdown("---")
     # Document Stats in Sidebar
     if st.session_state.doc_stats:
         stats = st.session_state.doc_stats
-        st.subheader("📊 Document Info")
+        st.subheader(" Document Info")
         st.write(f"**File:** `{stats['filename']}`")
         st.write(f"**Pages:** {stats['total_pages']}")
         st.write(f"**Total Words:** {stats['total_words']:,}")
@@ -147,14 +153,14 @@ with st.sidebar:
             # Downloads
             chunks_json = json.dumps(st.session_state.parser.chunks, indent=2, ensure_ascii=False)
             st.download_button(
-                "⬇️ Download chunks.json",
+                "⬇ Download chunks.json",
                 data=chunks_json,
                 file_name="chunks.json",
                 mime="application/json",
                 use_container_width=True
             )
             st.download_button(
-                "⬇️ Download output.txt",
+                "⬇ Download output.txt",
                 data=st.session_state.parser.full_text,
                 file_name="output.txt",
                 mime="text/plain",
@@ -248,11 +254,19 @@ active_query = user_query if user_query else (query_value if query_value else No
 
 #processing the query
 if active_query:
-    active_query = active_query.strip()  
+    active_query = active_query.strip()
     if active_query:
         with st.spinner("Retrieving answer from PDF..."):
-            result = st.session_state.parser.query(active_query, threshold=threshold, top_k=top_k)
-            st.session_state.chat_history.insert(0, result)  #add result to beginning of chat history
+            try:
+                result = st.session_state.parser.query(
+                    active_query,
+                    threshold=threshold,
+                    top_k=top_k,
+                    use_llm=use_llm
+                )
+                st.session_state.chat_history.insert(0, result)  #add result to beginning of chat history
+            except Exception as e:
+                st.error(f"Error generating answer: {e}")
 
 
 # Display Chat / Answer Stream
@@ -265,15 +279,16 @@ if st.session_state.chat_history:
 
             if res["answerable"]:
                 # Success Card / what to show if answer is found
+                mode_label = "Gemini RAG" if res.get("mode") == "rag_llm" else "Extractive"
                 st.markdown(
                     f"""
                     <div class="answer-box">
                         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                            <span class="page-badge">📖 Source: Page {res.get('primary_page', 'N/A')}</span>
+                            <span class="page-badge">📖 Source: Page {res.get('primary_page', 'N/A')} · {mode_label}</span>
                             <span class="score-badge">🎯 Confidence: {res['best_score']:.1%}</span>
                         </div>
                         <div style="font-size: 1.15rem; font-weight: 600; color: #065F46; line-height: 1.5;">
-                            "{res['answer']}"
+                            {res['answer']}
                         </div>
                     </div>
                     """,
@@ -295,6 +310,11 @@ if st.session_state.chat_history:
 
             else:
                 # Rejection Card
+                if res["best_score"] < res["threshold"]:
+                    reason_html = f"<i>Best match score: <b>{res['best_score']:.1%}</b> (below required threshold of <b>{res['threshold']:.1%}</b>). Outside knowledge suppressed.</i>"
+                else:
+                    reason_html = f"<i>Similarity score: <b>{res['best_score']:.1%}</b> (passed threshold), but the retrieved passages did not contain the answer. Rejected by Gemini grounding check.</i>"
+
                 st.markdown(
                     f"""
                     <div class="rejected-box">
@@ -305,14 +325,21 @@ if st.session_state.chat_history:
                             {res.get('explanation', '')}
                         </div>
                         <div style="margin-top: 0.5rem; font-size: 0.85rem; color: #B91C1C;">
-                            <i>Best match score: <b>{res['best_score']:.1%}</b> (below required threshold of <b>{res['threshold']:.1%}</b>). Outside knowledge suppressed.</i>
+                            {reason_html}
                         </div>
                     </div>
                     """,
                     unsafe_allow_html=True
                 )
 
+                # Show retrieved passages if LLM rejected them (helpful for transparency)
+                if res.get("top_sources"):
+                    with st.expander(f"📚 View Checked Passages ({len(res['top_sources'])} chunks)", expanded=False):
+                        for c in res["top_sources"]:
+                            st.markdown(f"**Chunk #{c['chunk_id']} — Page {c['page']} (Similarity: {c['score']:.1%})**")
+                            st.info(c["text"])
+
             st.divider()
 else:
     st.write("")
-    st.info("💡 Type a question above or click one of the quick test questions to see the document parser retrieve answers.")
+    st.info(" Type a question above or click one of the quick test questions to see the document parser retrieve answers.")

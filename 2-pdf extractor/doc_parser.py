@@ -9,6 +9,8 @@ Features:
 - Zero-hallucination guarantee: only answers questions whose information is found in the PDF
 - Returns direct extracted answers, source page numbers, and context chunks
 """
+#import the llm from the llm_rag.py file (added)
+from llm_rag import generate_grounded_answer, NOT_FOUND_MSG
 
 import os
 import re
@@ -19,6 +21,7 @@ from typing import List, Dict, Any, Optional, Union, Tuple
 import pymupdf
 from sentence_transformers import SentenceTransformer, util
 import torch
+from llm_rag import generate_grounded_answer, NOT_FOUND_MSG
 
 #change the threshold for tracking in logging(only messages with level INFO and above will be logged)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -254,7 +257,9 @@ class DocumentParser:
         self,
         question: str,
         threshold: Optional[float] = None,
-        top_k: int = 3
+        top_k: int = 3,
+        #keeps from calling gemini api key unless requested 
+        use_llm: bool = False
     ) -> Dict[str, Any]:
         """
         Queries the document and retrieves the answer strictly from the PDF.
@@ -384,9 +389,31 @@ class DocumentParser:
             direct_answer = top_sources[0]["text"]
             primary_page = top_sources[0]["page"]
 
+        # Optional RAG + LLM generation layer (second safety gate)
+        mode = "extractive"
+        if use_llm:
+            llm_answer = generate_grounded_answer(question, top_sources)
+            # Double-check: if the LLM itself says the context isn't enough, reject it
+            if NOT_FOUND_MSG.lower() in llm_answer.lower():
+                return {
+                    "answerable": False,
+                    "status": "not_found",
+                    "mode": "rag_llm",
+                    "query": question,
+                    "answer": NOT_FOUND_MSG,
+                    "explanation": "The retrieved passages did not contain enough information to answer this question.",
+                    "best_score": round(best_score, 4),
+                    "threshold": thresh,
+                    "top_sources": top_sources,
+                    "key_sentences": [],
+                }
+            direct_answer = llm_answer
+            mode = "rag_llm"
+
         return {
             "answerable": True,
             "status": "found",
+            "mode": mode,
             "query": question,
             "answer": direct_answer,
             "primary_page": primary_page,
