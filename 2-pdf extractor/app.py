@@ -23,64 +23,75 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for modern styling
+# Custom CSS for clean light-toned editorial styling
 st.markdown("""
 <style>
+    .stApp {
+        background-color: #FAF9F6;
+        color: #1F2937;
+    }
+    [data-testid="stSidebar"] {
+        background-color: #F3F1EC;
+        border-right: 1px solid #E5E2DC;
+    }
     .main-title {
-        font-size: 2.3rem;
-        font-weight: 700;
-        color: #1E3A8A;
-        margin-bottom: 0.2rem;
+        font-size: 2.0rem;
+        font-weight: 600;
+        color: #18181B;
+        letter-spacing: -0.02em;
+        margin-bottom: 0.25rem;
     }
     .sub-title {
-        font-size: 1.05rem;
-        color: #4B5563;
-        margin-bottom: 1.5rem;
+        font-size: 0.98rem;
+        color: #52525B;
+        margin-bottom: 1.25rem;
     }
     .rule-card {
-        background: #EFF6FF;
-        color: #1E3A8A;
-        border-left: 5px solid #2563EB;
-        padding: 0.8rem 1rem;
-        border-radius: 4px;
-        margin-bottom: 1.2rem;
-        font-size: 0.95rem;
+        background: #F4F4F0;
+        color: #3F3F46;
+        border: 1px solid #E4E4DF;
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        margin-bottom: 1.25rem;
+        font-size: 0.9rem;
     }
     .answer-box {
-        background-color: #F0FDF4;
-        color: #065F46;
-        border: 1px solid #86EFAC;
-        border-left: 6px solid #16A34A;
-        padding: 1.2rem;
+        background-color: #FFFFFF;
+        color: #18181B;
+        border: 1px solid #E4E4DF;
+        border-left: 3px solid #4D7C5D;
+        padding: 1.15rem 1.25rem;
         border-radius: 6px;
-        margin-top: 1rem;
-        margin-bottom: 1rem;
+        margin-top: 0.75rem;
+        margin-bottom: 0.75rem;
     }
     .rejected-box {
-        background-color: #FEF2F2;
-        color: #7F1D1D;
-        border: 1px solid #FECACA;
-        border-left: 6px solid #DC2626;
-        padding: 1.2rem;
+        background-color: #FDF8F6;
+        color: #7C2D12;
+        border: 1px solid #F3D8CE;
+        border-left: 3px solid #B4533C;
+        padding: 1.15rem 1.25rem;
         border-radius: 6px;
-        margin-top: 1rem;
-        margin-bottom: 1rem;
+        margin-top: 0.75rem;
+        margin-bottom: 0.75rem;
     }
     .page-badge {
-        background: #2563EB;
-        color: white;
-        padding: 2px 8px;
-        border-radius: 12px;
-        font-size: 0.8rem;
-        font-weight: 600;
+        background: #F4F4F0;
+        color: #3F3F46;
+        border: 1px solid #E4E4DF;
+        padding: 2px 9px;
+        border-radius: 4px;
+        font-size: 0.78rem;
+        font-weight: 500;
     }
     .score-badge {
-        background: #10B981;
-        color: white;
-        padding: 2px 8px;
-        border-radius: 12px;
-        font-size: 0.8rem;
-        font-weight: 600;
+        background: #EEF5F0;
+        color: #2F5E41;
+        border: 1px solid #CFE2D5;
+        padding: 2px 9px;
+        border-radius: 4px;
+        font-size: 0.78rem;
+        font-weight: 500;
     }
 </style>
 """, unsafe_allow_html=True)
