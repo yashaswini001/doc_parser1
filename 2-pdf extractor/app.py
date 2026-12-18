@@ -164,14 +164,14 @@ with st.sidebar:
             # Downloads
             chunks_json = json.dumps(st.session_state.parser.chunks, indent=2, ensure_ascii=False)
             st.download_button(
-                "⬇ Download chunks.json",
+                "Download chunks.json",
                 data=chunks_json,
                 file_name="chunks.json",
                 mime="application/json",
                 use_container_width=True
             )
             st.download_button(
-                "⬇ Download output.txt",
+                "Download output.txt",
                 data=st.session_state.parser.full_text,
                 file_name="output.txt",
                 mime="text/plain",
@@ -217,7 +217,7 @@ if st.session_state.parser is None:
 
 
 # Main Page Header
-st.markdown('<div class="main-title">📑 Parse-ly: Grounded PDF Question Answering</div>', unsafe_allow_html=True)
+st.markdown('<div class="main-title">Parse-ly: Grounded PDF Q&A</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="sub-title">Parse documents with PyMuPDF & Sentence Transformers. '
     'Answers are strictly extracted from the uploaded document — zero outside hallucination.</div>',
@@ -232,7 +232,7 @@ st.markdown(
 )
 
 if not st.session_state.parser:
-    st.info("👈 Please upload a PDF or click 'Use Sample PDF' in the sidebar to get started.")
+    st.info("Please upload a PDF or click 'Use Sample PDF' in the sidebar to get started.")
     st.stop()
 
 
@@ -286,7 +286,7 @@ if st.session_state.chat_history:
 
     for i, res in enumerate(st.session_state.chat_history):
         with st.container():
-            st.markdown(f"#### ❓ {res['query']}")
+            st.markdown(f"#### {res['query']}")
 
             if res["answerable"]:
                 # Success Card / what to show if answer is found
@@ -294,11 +294,11 @@ if st.session_state.chat_history:
                 st.markdown(
                     f"""
                     <div class="answer-box">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                            <span class="page-badge">📖 Source: Page {res.get('primary_page', 'N/A')} · {mode_label}</span>
-                            <span class="score-badge">🎯 Confidence: {res['best_score']:.1%}</span>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.6rem;">
+                            <span class="page-badge">Page {res.get('primary_page', 'N/A')} · {mode_label}</span>
+                            <span class="score-badge">Match {res['best_score']:.1%}</span>
                         </div>
-                        <div style="font-size: 1.15rem; font-weight: 600; color: #065F46; line-height: 1.5;">
+                        <div style="font-size: 1.05rem; font-weight: 400; color: #18181B; line-height: 1.6;">
                             {res['answer']}
                         </div>
                     </div>
@@ -308,13 +308,13 @@ if st.session_state.chat_history:
 
                 # Show extracted key sentences if available
                 if res.get("key_sentences"):
-                    with st.expander("📌 Extracted Key Sentences", expanded=False):
+                    with st.expander("Extracted key sentences", expanded=False):
                         for sent in res["key_sentences"]:
                             st.markdown(f"- **[Page {sent['page']}]** _{sent['sentence']}_ `(relevance: {sent['score']:.1%})`")
 
                 # Show context passages
                 if res.get("top_sources"):
-                    with st.expander(f"📚 View Context Passages ({len(res['top_sources'])} chunks)", expanded=False):
+                    with st.expander(f"View context passages ({len(res['top_sources'])} chunks)", expanded=False):
                         for c in res["top_sources"]:
                             st.markdown(f"**Chunk #{c['chunk_id']} — Page {c['page']} (Similarity: {c['score']:.1%})**")
                             st.info(c["text"])
@@ -329,13 +329,13 @@ if st.session_state.chat_history:
                 st.markdown(
                     f"""
                     <div class="rejected-box">
-                        <div style="font-size: 1.05rem; font-weight: 700; color: #991B1B; margin-bottom: 0.3rem;">
-                            ❌ {res['answer']}
+                        <div style="font-size: 1.0rem; font-weight: 600; color: #7C2D12; margin-bottom: 0.35rem;">
+                            {res['answer']}
                         </div>
-                        <div style="color: #7F1D1D; font-size: 0.95rem;">
+                        <div style="color: #57534E; font-size: 0.92rem;">
                             {res.get('explanation', '')}
                         </div>
-                        <div style="margin-top: 0.5rem; font-size: 0.85rem; color: #B91C1C;">
+                        <div style="margin-top: 0.5rem; font-size: 0.84rem; color: #9A3412;">
                             {reason_html}
                         </div>
                     </div>
@@ -345,7 +345,7 @@ if st.session_state.chat_history:
 
                 # Show retrieved passages if LLM rejected them (helpful for transparency)
                 if res.get("top_sources"):
-                    with st.expander(f"📚 View Checked Passages ({len(res['top_sources'])} chunks)", expanded=False):
+                    with st.expander(f"View checked passages ({len(res['top_sources'])} chunks)", expanded=False):
                         for c in res["top_sources"]:
                             st.markdown(f"**Chunk #{c['chunk_id']} — Page {c['page']} (Similarity: {c['score']:.1%})**")
                             st.info(c["text"])
