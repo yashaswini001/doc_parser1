@@ -18,7 +18,7 @@ from doc_parser import DocumentParser
 # Page configuration
 st.set_page_config(
     page_title="Parse-ly - Strict Document Q&A",
-    page_icon="📑",
+    page_icon=None,
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -33,6 +33,36 @@ st.markdown("""
     [data-testid="stSidebar"] {
         background-color: #F3F1EC;
         border-right: 1px solid #E5E2DC;
+        color: #1F2937;
+    }
+    header[data-testid="stHeader"] {
+        background-color: #FAF9F6;
+    }
+    .stButton > button, .stDownloadButton > button {
+        background-color: #FFFFFF;
+        color: #27272A;
+        border: 1px solid #DCD9D0;
+        border-radius: 6px;
+        font-weight: 500;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        background-color: #F4F3EE;
+        border-color: #C7C3B8;
+        color: #18181B;
+    }
+    [data-testid="stExpander"] {
+        background-color: #FFFFFF;
+        border: 1px solid #E5E2DC;
+        border-radius: 6px;
+    }
+    [data-testid="stBottom"] {
+        background-color: #FAF9F6;
+    }
+    [data-testid="stChatInput"] {
+        background-color: #FFFFFF;
+        border: 1px solid #DCD9D0;
+        border-radius: 8px;
     }
     .main-title {
         font-size: 2.0rem;
