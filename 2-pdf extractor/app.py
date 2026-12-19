@@ -268,18 +268,12 @@ if not st.session_state.parser:
 
 # Quick Sample Question Pills
 st.write("**Try a test question:**")
-col1, col2, col3, col4 = st.columns(4)
+col1, col2 = st.columns(2)
 
 with col1:
     if st.button("When was Constituent Assembly formed?", use_container_width=True):
         st.session_state.preset_query = "When was the Constituent Assembly formed?"
 with col2:
-    if st.button("Who was elected President?", use_container_width=True):
-        st.session_state.preset_query = "Who was elected as the President of the Constituent Assembly?"
-with col3:
-    if st.button("Emergency provisions?", use_container_width=True):
-        st.session_state.preset_query = "What are the emergency provisions in the Indian Constitution?"
-with col4:
     if st.button("Capital of France? (Out-of-doc)", use_container_width=True):
         st.session_state.preset_query = "What is the capital of France?"
 
